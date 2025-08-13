@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DG Construction Quotation Software</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f9; color: #333; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 20px 40px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
+        h1, h2 { text-align: center; color: #444; }
+        .editable-text { border: 1px solid transparent; padding: 5px; cursor: pointer; }
+        .editable-text:hover { border: 1px solid #ccc; background-color: #f9f9f9; }
+        .header-info, .customer-info, .summary-table { margin-bottom: 20px; }
+        .header-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .header-info div { padding: 5px 0; }
+        .customer-info .row { display: flex; align-items: center; margin-bottom: 10px; }
+        .customer-info .row label { width: 150px; font-weight: bold; }
+        .customer-info .row input { flex-grow: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .item-row input, .item-row select { width: 100%; box-sizing: border-box; padding: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        .item-row .actions { text-align: center; }
+        .add-row-btn, .print-btn, .download-btn, .save-btn, .load-btn, .save-json-btn, .load-json-btn { display: block; width: 100%; padding: 10px; margin-top: 10px; border: none; border-radius: 4px; cursor: pointer; color: white; }
+        .add-row-btn { background-color: #5cb85c; }
+        .print-btn { background-color: #007bff; }
+        .download-btn { background-color: #009688; }
+        .save-btn { background-color: #ff9800; }
+        .load-btn { background-color: #607d8b; }
+        .save-json-btn { background-color: #8B4513; }
+        .load-json-btn { background-color: #4682B4; }
+        .add-row-btn:hover { background-color: #4cae4c; }
+        .print-btn:hover { background-color: #0056b3; }
+        .download-btn:hover { background-color: #00695c; }
+        .save-btn:hover { background-color: #e68a00; }
+        .load-btn:hover { background-color: #455a64; }
+        .save-json-btn:hover { background-color: #A0522D; }
+        .load-json-btn:hover { background-color: #5F9EA0; }
+        .summary-table td:first-child { font-weight: bold; }
+        .summary-table td:last-child { text-align: right; }
+        .additional-charges .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .additional-charges .row label { flex-grow: 1; }
+        .additional-charges .row input { width: 150px; padding: 5px; text-align: right; border: 1px solid #ccc; border-radius: 4px; }
+        .delete-btn { background-color: #d9534f; color: white; border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+        .delete-btn:hover { background-color: #c9302c; }
+        @media print {
+            body { background-color: #fff; }
+            .container { box-shadow: none; padding: 0; }
+            .add-row-btn, .print-btn, .download-btn, .save-btn, .load-btn, .delete-btn, .save-json-btn, .load-json-btn { display: none; }
+            .item-row .actions, .editable-text, .discount-editor { display: none; }
+            input, select { border: none; background: none; -webkit-print-color-adjust: exact; }
+            table th, table td { border: 1px solid #000; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Quotation</h1>
+    <div class="header-info">
+        <div>
+            <b contenteditable="true" class="editable-text">DG Construction And Suppliers Pvt. Ltd.</b><br>
+            <span contenteditable="true" class="editable-text">Imadol, Lalitpur, Nepal</span><br>
+            <span contenteditable="true" class="editable-text">Contact No: 9749864606 / 9823150941</span><br>
+            <span contenteditable="true" class="editable-text">Mail: dgcupvc@gmail.com</span>
+        </div>
+        <div style="text-align: right;">
+            Quote Date: <span id="quoteDate"></span><br>
+            Valid Until: <span id="validUntil"></span><br>
+            Profile Brand: W97 Turkey<br>
+            Prepared by: <span contenteditable="true" class="editable-text">Rohit Dahal</span>
+        </div>
+    </div>
+    <hr>
+    <h2>Quotation For</h2>
+    <div class="customer-info">
+        <div class="row">
+            <label for="customerName">Name:</label>
+            <input type="text" id="customerName">
+        </div>
+        <div class="row">
+            <label for="customerContact">Contact No:</label>
+            <input type="text" id="customerContact">
+        </div>
+        <div class="row">
+            <label for="customerAddress">Address:</label>
+            <input type="text" id="customerAddress">
+        </div>
+    </div>
+    <hr>
+    <table>
+        <thead>
+            <tr>
+                <th>SN.</th>
+                <th>Product Name</th>
+                <th>Height Feet</th>
+                <th>Width Feet</th>
+                <th>Sq.FT</th>
+                <th>Rate</th>
+                <th>Total Amount</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="quotationItems"></tbody>
+    </table>
+    <button class="add-row-btn" onclick="addNewRow()">Add New Item</button>
+    <br>
+    <div class="summary">
+        <div class="additional-charges">
+            <div class="row">
+                <label for="transportation">Transpotation:</label>
+                <input type="number" id="transportation" value="0" oninput="calculateSummary()">
+            </div>
+            <div class="row">
+                <label for="loadUnload">Load Unload:</label>
+                <input type="number" id="loadUnload" value="0" oninput="calculateSummary()">
+            </div>
+            <div class="row">
+                <label for="puFoam">PU-Foam:</label>
+                <input type="number" id="puFoam" value="0" oninput="calculateSummary()">
+            </div>
+            <div class="row">
+                <label for="silicon">Silicon:</label>
+                <input type="number" id="silicon" value="0" oninput="calculateSummary()">
+            </div>
+        </div>
+        <table class="summary-table">
+            <tr>
+                <td>Total Product Price only</td>
+                <td><span id="totalProductPrice">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Total Charges</td>
+                <td><span id="totalCharges">0.00</span></td>
+            </tr>
+            <tr>
+                <td class="discount-editor">100% Advance Payment Discount (<input type="number" id="discountPercent" value="5" oninput="calculateSummary()" style="width: 40px; text-align: center;">%)</td>
+                <td><span id="discount">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Taxable Amount</td>
+                <td><span id="taxableAmount">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Excise Duty (5%)</td>
+                <td><span id="exciseDuty">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Vat 13%</td>
+                <td><span id="vat">0.00</span></td>
+            </tr>
+            <tr>
+                <td>Total Amount With Tax</td>
+                <td><b><span id="finalTotal">0.00</span></b></td>
+            </tr>
+        </table>
+    </div>
+    <button class="save-btn" onclick="saveQuote()">Save Current Quote (Browser)</button>
+    <button class="load-btn" onclick="loadQuote()">Load Saved Quote (Browser)</button>
+    <button class="save-json-btn" onclick="saveAsJsonFile()">Download Quote (.json)</button>
+    <button class="load-json-btn" onclick="loadJsonFile()">Load Quote From File</button>
+    <button class="print-btn" onclick="window.print()">Print Preview & Save as PDF</button>
+    <button class="download-btn" onclick="saveAsExcel()">Save as Excel</button>
+</div>
+<script>
+    const productRates = {
+        "Sliding Win 90mm Moon Lock+Nylon Mesh": 750, "Sliding Win 97mm Moon Lock+Nylon Mesh": 850, "Sliding Win 97mm Mesh Locking System": 950, "Sliding Door /Window 97mm Mesh Locking": 1050,
+        "Fix Frame 60mm": 700, "Casment Window 60mm Series (No Mesh)": 1000, "Fix Frame 97mm": 1000, "Casment Twin Sash Villa Window 97 Series": 1300,
+        "Louver 60mm Series (NO Mesh)": 750, "Louver+Mesh 97mm Series": 1150, "Louvers+Casment+Mesh 97mm Series": 1350, "Bathroom Door 60+86mm With Handle": 750,
+        "Heavy Door 97+104mm(With Mortise Lock)": 1000, "Sliding Door /Window 97mm Mesh Locking (Duplicate)": 1350, "Lemineted Sliding Door /Window 97mm": 1575,
+        "Lemineted Fix Frame 60mm": 1050, "Lemineted Casment Win 60mm (No Mesh)": 1500, "Lemineted Fix Frame 97mm": 1500, "Lemineted Villa Window 97mm Series": 1950,
+        "Lemineted Louver 60mm Series (NO Mesh)": 1500, "Louvers+Casment+Mesh 97mm Series (Duplicate)": 2025
+    };
+    const today = new Date();
+    const futureDate = new Date();
+    futureDate.setDate(today.getDate() + 15);
+    document.getElementById('quoteDate').textContent = today.toLocaleDateString('en-CA');
+    document.getElementById('validUntil').textContent = futureDate.toLocaleDateString('en-CA');
+    let rowCount = 0;
+    function createProductOptions() {
+        let options = '';
+        for (const product in productRates) { options += `<option value="${product}">${product}</option>`; }
+        return options;
+    }
+    function addNewRow() {
+        rowCount++;
+        const tableBody = document.getElementById('quotationItems');
+        const newRow = document.createElement('tr');
+        newRow.classList.add('item-row');
+        newRow.innerHTML = `
+            <td>${rowCount}</td>
+            <td><select onchange="updateRate(this)"><option value="">-- Select Product --</option>${createProductOptions()}</select></td>
+            <td><input type="number" value="0" min="0" oninput="calculateRow(this)"></td>
+            <td><input type="number" value="0" min="0" oninput="calculateRow(this)"></td>
+            <td><input type="text" readonly value="0.00"></td>
+            <td><input type="number" readonly value="0.00"></td>
+            <td><input type="text" readonly value="0.00"></td>
+            <td class="actions"><button class="delete-btn" onclick="deleteRow(this)">Delete</button></td>
+        `;
+        tableBody.appendChild(newRow);
+        calculateSummary();
+    }
+    function updateRate(selectElement) {
+        const row = selectElement.closest('tr');
+        const rateInput = row.cells[5].querySelector('input');
+        const selectedProduct = selectElement.value;
+        rateInput.value = productRates[selectedProduct] || 0;
+        calculateRow(selectElement);
+    }
+    function calculateRow(inputElement) {
+        const row = inputElement.closest('tr');
+        const height = parseFloat(row.cells[2].querySelector('input').value) || 0;
+        const width = parseFloat(row.cells[3].querySelector('input').value) || 0;
+        const rate = parseFloat(row.cells[5].querySelector('input').value) || 0;
+        const sqFt = height * width;
+        const totalAmount = sqFt * rate;
+        row.cells[4].querySelector('input').value = sqFt.toFixed(2);
+        row.cells[6].querySelector('input').value = totalAmount.toFixed(2);
+        calculateSummary();
+    }
+    function calculateSummary() {
+        let totalProductPrice = 0;
+        document.querySelectorAll('#quotationItems .item-row').forEach(row => {
+            totalProductPrice += parseFloat(row.cells[6].querySelector('input').value) || 0;
+        });
+        const transportation = parseFloat(document.getElementById('transportation').value) || 0;
+        const loadUnload = parseFloat(document.getElementById('loadUnload').value) || 0;
+        const puFoam = parseFloat(document.getElementById('puFoam').value) || 0;
+        const silicon = parseFloat(document.getElementById('silicon').value) || 0;
+        const totalCharges = transportation + loadUnload + puFoam + silicon;
+        const discountPercent = parseFloat(document.getElementById('discountPercent').value) || 0;
+        const discount = totalProductPrice * (discountPercent / 100);
+        const taxableAmount = totalProductPrice + totalCharges - discount;
+        const exciseDuty = taxableAmount * 0.05;
+        const vat = (taxableAmount + exciseDuty) * 0.13;
+        const finalTotal = taxableAmount + exciseDuty + vat;
+        document.getElementById('totalProductPrice').textContent = totalProductPrice.toFixed(2);
+        document.getElementById('totalCharges').textContent = totalCharges.toFixed(2);
+        document.getElementById('discount').textContent = discount.toFixed(2);
+        document.getElementById('taxableAmount').textContent = taxableAmount.toFixed(2);
+        document.getElementById('exciseDuty').textContent = exciseDuty.toFixed(2);
+        document.getElementById('vat').textContent = vat.toFixed(2);
+        document.getElementById('finalTotal').textContent = finalTotal.toFixed(2);
+    }
+    function deleteRow(buttonElement) {
+        const row = buttonElement.closest('tr');
+        row.remove();
+        reindexRows();
+        calculateSummary();
+    }
+    function reindexRows() {
+        const rows = document.querySelectorAll('#quotationItems .item-row');
+        rowCount = 0;
+        rows.forEach(row => {
+            rowCount++;
+            row.cells[0].textContent = rowCount;
+        });
+    }
+    addNewRow();
+    function saveAsExcel() {
+        const companyInfo = document.querySelector('.header-info').innerText;
+        const customerInfo = document.querySelector('.customer-info').innerText;
+        const mainTable = document.querySelector('table').outerHTML;
+        const summaryTable = document.querySelector('.summary-table').outerHTML;
+        const htmlContent = `
+            <html>
+                <head>
+                    <meta charset="UTF-8">
+                </head>
+                <body>
+                    <h1>Quotation</h1>
+                    <pre>${companyInfo}</pre>
+                    <h2>Quotation For</h2>
+                    <pre>${customerInfo}</pre>
+                    ${mainTable}
+                    ${summaryTable}
+                </body>
+            </html>
+        `;
+        const filename = `Quotation_${document.getElementById('quoteDate').textContent}.xls`;
+        const blob = new Blob([htmlContent], { type: 'application/vnd.ms-excel' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    function saveQuote() {
+        const quoteName = prompt("Enter a name for this quote:");
+        if (quoteName) {
+            const quoteData = getQuotationData();
+            localStorage.setItem(quoteName, JSON.stringify(quoteData));
+            alert(`Quote "${quoteName}" saved successfully to browser storage!`);
+        }
+    }
+
+    function loadQuote() {
+        const quoteName = prompt("Enter the name of the quote to load:");
+        if (quoteName) {
+            const savedData = localStorage.getItem(quoteName);
+            if (savedData) {
+                const quoteData = JSON.parse(savedData);
+                setQuotationData(quoteData);
+                alert(`Quote "${quoteName}" loaded successfully from browser storage!`);
+            } else {
+                alert(`Quote "${quoteName}" not found in browser storage.`);
+            }
+        }
+    }
+
+    // --- New functions for saving and loading from local drive (.json file) ---
+
+    function getQuotationData() {
+        return {
+            header: {
+                companyName: document.querySelector('.editable-text').innerText,
+                address: document.querySelectorAll('.editable-text')[1].innerText,
+                contact: document.querySelectorAll('.editable-text')[2].innerText,
+                email: document.querySelectorAll('.editable-text')[3].innerText,
+                preparedBy: document.querySelectorAll('.editable-text')[4].innerText
+            },
+            customer: {
+                name: document.getElementById('customerName').value,
+                contact: document.getElementById('customerContact').value,
+                address: document.getElementById('customerAddress').value
+            },
+            items: Array.from(document.querySelectorAll('#quotationItems .item-row')).map(row => ({
+                product: row.cells[1].querySelector('select').value,
+                height: row.cells[2].querySelector('input').value,
+                width: row.cells[3].querySelector('input').value
+            })),
+            charges: {
+                transportation: document.getElementById('transportation').value,
+                loadUnload: document.getElementById('loadUnload').value,
+                puFoam: document.getElementById('puFoam').value,
+                silicon: document.getElementById('silicon').value
+            }
+        };
+    }
+
+    function setQuotationData(quoteData) {
+        document.querySelector('.editable-text').innerText = quoteData.header.companyName;
+        document.querySelectorAll('.editable-text')[1].innerText = quoteData.header.address;
+        document.querySelectorAll('.editable-text')[2].innerText = quoteData.header.contact;
+        document.querySelectorAll('.editable-text')[3].innerText = quoteData.header.email;
+        document.querySelectorAll('.editable-text')[4].innerText = quoteData.header.preparedBy;
+        document.getElementById('customerName').value = quoteData.customer.name;
+        document.getElementById('customerContact').value = quoteData.customer.contact;
+        document.getElementById('customerAddress').value = quoteData.customer.address;
+        document.getElementById('transportation').value = quoteData.charges.transportation;
+        document.getElementById('loadUnload').value = quoteData.charges.loadUnload;
+        document.getElementById('puFoam').value = quoteData.charges.puFoam;
+        document.getElementById('silicon').value = quoteData.charges.silicon;
+        
+        const tableBody = document.getElementById('quotationItems');
+        tableBody.innerHTML = '';
+        rowCount = 0;
+
+        quoteData.items.forEach(item => {
+            addNewRow();
+            const newRow = tableBody.lastElementChild;
+            newRow.cells[1].querySelector('select').value = item.product;
+            updateRate(newRow.cells[1].querySelector('select'));
+            newRow.cells[2].querySelector('input').value = item.height;
+            newRow.cells[3].querySelector('input').value = item.width;
+            calculateRow(newRow.cells[2].querySelector('input'));
+        });
+    }
+
+    function saveAsJsonFile() {
+        const quoteData = getQuotationData();
+        const jsonContent = JSON.stringify(quoteData, null, 2);
+        const filename = `Quotation_${document.getElementById('quoteDate').textContent}.json`;
+        const blob = new Blob([jsonContent], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    function loadJsonFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+
+        input.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const quoteData = JSON.parse(e.target.result);
+                        setQuotationData(quoteData);
+                        alert(`Quote loaded successfully from file: ${file.name}`);
+                    } catch (error) {
+                        alert("Error: The selected file is not a valid JSON quote file.");
+                        console.error('File parsing error:', error);
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        input.click();
+    }
+</script>
+</body>
+</html>
